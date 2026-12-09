@@ -1,0 +1,12 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+PyJWT[crypto]>=2.8
+supabase>=2.4
+httpx>=0.27
+discord.py>=2.3
+numpy>=1.26
+scikit-learn>=1.4
+# Optionnels (activés automatiquement s'ils sont installés) :
+# lightgbm>=4.3                 # ranking supervisé
+# sentence-transformers>=2.7    # embeddings sémantiques (EMBEDDER=paraphrase-multilingual-MiniLM-L12-v2)
