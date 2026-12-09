@@ -115,9 +115,8 @@ class RecommendationService:
     def recommendations(self, user_id: str, limit: int = 20, refresh: bool = False) -> dict:
         limit = max(1, min(limit, 50))
         events = self.repo.list_events(user_id)
-        last_event = max((e.created_at for e in events), default=None)
         session = self.repo.latest_session(user_id)
-        fresh = session is not None and (last_event is None or session.created_at >= last_event)
+        fresh = session is not None and session.meta.get("n_events") == len(events)
         if session and fresh and not refresh:
             return {"items": session.items[:limit], "meta": {**session.meta, "cached": True}}
 
@@ -136,7 +135,7 @@ class RecommendationService:
         if exclude and len(result.items) < limit:        # catalogue épuisé : on repart sans exclusion
             result = self.engine.recommend(chars, states, limit, mix, manual, set(), ranker)
 
-        saved = self.repo.save_session(user_id, result.items, result.meta)
+        saved = self.repo.save_session(user_id, result.items, {**result.meta, "n_events": len(events)})
         for r in saved.items:
             self.repo.record_rec_event(user_id, r.id, "shown")
         self.repo.save_trait_weights(user_id, result.weights)
