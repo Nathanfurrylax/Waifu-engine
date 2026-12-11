@@ -1,4 +1,5 @@
 const view = document.getElementById("view"), tabs = document.querySelectorAll("nav button");
+const authButton = document.getElementById("auth-button"), authStatus = document.getElementById("auth-status");
 let current = "reco";
 function toast(msg) { const t = el("div", { class: "toast" }, msg); document.body.append(t); setTimeout(() => t.remove(), 2500); }
 async function guard(fn) { try { return await fn(); } catch (e) { toast("Erreur : " + e.message); } }
@@ -14,7 +15,7 @@ async function showReco(refresh = false) {
   view.replaceChildren(
     el("p", {}, `Seuil dynamique : ${data.meta.threshold} % · profil ${Math.round(data.meta.maturity * 100)} % mature · `,
       el("button", { onclick: () => showReco(true) }, "🔄 Nouvelles suggestions")),
-    data.items.length ? el("div", { class: "grid" }, data.items.map(i => recommendationCard(i, onAction)))
+    data.items.length ? el("div", { class: "grid" }, data.items.map(i => recommendationCard(i, onAction))
                       : el("p", {}, "Aucune suggestion : ajoute des favoris depuis le catalogue."));
 }
 
@@ -54,8 +55,41 @@ async function showProfile() {
 const pages = { reco: () => showReco(false), catalog: showCatalog, favorites: showFavorites, profile: showProfile };
 function go(name) { current = name; tabs.forEach(b => b.classList.toggle("active", b.dataset.page === name)); pages[name](); }
 tabs.forEach(b => b.addEventListener("click", () => go(b.dataset.page)));
-const cred = document.getElementById("cred");
-cred.placeholder = window.APP_CONFIG.AUTH === "dev" ? "ton pseudo (mode dev)" : "jeton JWT Supabase";
-cred.value = Api.credential() || "";
-cred.addEventListener("change", () => { Api.setCredential(cred.value.trim()); go(current); });
-if (Api.credential()) go("reco"); else view.replaceChildren(el("p", {}, "Saisis un identifiant en haut à droite pour commencer."));
+
+function showWelcome(message = "Connecte-toi avec Discord pour retrouver tes favoris et obtenir tes recommandations.") {
+  view.replaceChildren(el("section", { class: "welcome" },
+    el("h2", {}, "Bienvenue sur Waifu Recommendation Engine"),
+    el("p", {}, message),
+    el("p", {}, "Ton profil et tes interactions seront sauvegardés sur ton compte Supabase.")));
+}
+async function refreshAuth(user, error) {
+  if (error) {
+    authStatus.textContent = "Configuration à vérifier";
+    authButton.textContent = "Connexion indisponible";
+    authButton.disabled = true;
+    showWelcome(error.message);
+    return;
+  }
+  authButton.disabled = false;
+  if (user) {
+    authStatus.textContent = user.user_metadata?.full_name || user.user_metadata?.name || user.email || "Connecté";
+    authButton.textContent = "Déconnexion";
+    go(current);
+  } else {
+    authStatus.textContent = "Non connecté";
+    authButton.textContent = "Connexion Discord";
+    showWelcome();
+  }
+}
+authButton.addEventListener("click", async () => {
+  authButton.disabled = true;
+  try {
+    const user = await Auth.getUser();
+    if (user) await Auth.signOut(); else await Auth.signIn();
+  } catch (error) {
+    toast("Connexion : " + error.message);
+    authButton.disabled = false;
+  }
+});
+Auth.onChange((user, error) => refreshAuth(user, error));
+Auth.ready.then(async () => refreshAuth(await Auth.getUser())).catch(error => refreshAuth(null, error));
