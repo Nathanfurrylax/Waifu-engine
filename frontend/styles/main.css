@@ -14,3 +14,9 @@ button { border:1px solid var(--line); background:var(--bg); color:var(--fg); bo
 button.ghost { color:var(--muted); } input { padding:.4rem .6rem; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--fg); }
 .bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; } .bar i { display:block; height:100%; background:var(--acc); }
 .toast { position:fixed; bottom:1rem; left:50%; transform:translateX(-50%); background:var(--fg); color:var(--bg); padding:.5rem 1rem; border-radius:8px; }
+
+#auth-status { color:var(--muted); font-size:.85rem; }
+#auth-button { background:var(--acc); color:#fff; border-color:var(--acc); font-weight:600; }
+#auth-button:disabled { opacity:.55; cursor:wait; }
+.welcome { max-width:620px; margin:4rem auto; padding:2rem; text-align:center; background:var(--card); border:1px solid var(--line); border-radius:16px; }
+.welcome h2 { margin-top:0; }
