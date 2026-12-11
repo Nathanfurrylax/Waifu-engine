@@ -15,7 +15,7 @@ async function showReco(refresh = false) {
   view.replaceChildren(
     el("p", {}, `Seuil dynamique : ${data.meta.threshold} % · profil ${Math.round(data.meta.maturity * 100)} % mature · `,
       el("button", { onclick: () => showReco(true) }, "🔄 Nouvelles suggestions")),
-    data.items.length ? el("div", { class: "grid" }, data.items.map(i => recommendationCard(i, onAction))
+    data.items.length ? el("div", { class: "grid" }, data.items.map(i => recommendationCard(i, onAction)))
                       : el("p", {}, "Aucune suggestion : ajoute des favoris depuis le catalogue."));
 }
 
