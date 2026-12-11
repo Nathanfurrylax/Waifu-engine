@@ -53,3 +53,8 @@ Il n'y a pas encore de limitation de débit : à ajouter (reverse proxy ou middl
 - L'embedding par défaut (`hashing`) est lexical ; pour de vrais embeddings sémantiques : `EMBEDDER=paraphrase-multilingual-MiniLM-L12-v2`.
 - Avec un petit catalogue, le seuil descend à son plancher et la sélection peut être inférieure à la limite demandée.
 - La qualité dépend de celle des traits : les traits extraits automatiquement (AniList) sont approximatifs.
+
+
+
+
+Vercel deployment test
