@@ -1,5 +1,2 @@
-window.APP_CONFIG = {
-  API_URL: "http://localhost:8000",
-  // "dev" : identifiant libre (API en AUTH_MODE=dev). "token" : colle un JWT Supabase.
-  AUTH: "dev",
-};
+// L'URL de l'API est relative : frontend et backend sont servis par le même domaine.
+window.APP_CONFIG = { API_URL: "", AUTH: "supabase" };
