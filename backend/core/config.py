@@ -43,7 +43,5 @@ class Settings:
                 raise RuntimeError("AUTH_MODE=dev est interdit en production.")
             if "*" in self.cors_origins:
                 raise RuntimeError("CORS_ORIGINS ne doit pas contenir '*' en production.")
-            if self.auth_mode == "supabase" and (not self.supabase_url or not self.supabase_anon_key):
-                raise RuntimeError("SUPABASE_URL et SUPABASE_ANON_KEY sont requis pour le frontend.")
         if self.auth_mode == "supabase" and not (self.supabase_jwt_secret or self.supabase_jwks_url):
             raise RuntimeError("AUTH_MODE=supabase exige SUPABASE_JWT_SECRET ou SUPABASE_JWKS_URL.")
