@@ -1,7 +1,7 @@
 """Endpoints de l'API (voir README pour la liste)."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from recommendation_engine.models import Trait
 
@@ -22,6 +22,27 @@ def health():
 def list_characters(q: str | None = Query(None, max_length=100), limit: int = Query(50, ge=1, le=200),
                     offset: int = Query(0, ge=0), service=Depends(get_service), _: str = Depends(get_user_id)):
     return [char_out(c, traits=False) for c in service.search_characters(q, limit, offset)]
+
+
+@router.get("/catalog/sources")
+def catalog_sources(_: str = Depends(get_user_id)):
+    return {"sources": [{"id": "jikan", "name": "Jikan", "type": "character_catalog", "status": "enabled"},
+                        {"id": "waifu_best", "name": "Waifu.best", "type": "images", "status": "planned"},
+                        {"id": "nekosapi", "name": "NekosAPI", "type": "images", "status": "planned"},
+                        {"id": "canelacho", "name": "Canelacho", "type": "experimental", "status": "planned"},
+                        {"id": "mywaifulist", "name": "MyWaifuList", "type": "catalog", "status": "pending_access_review"}]}
+
+
+@router.post("/catalog/import/jikan")
+def import_jikan(q: str = Query(..., min_length=1, max_length=100),
+                 limit: int = Query(20, ge=1, le=25), service=Depends(get_service),
+                 _: str = Depends(require_admin)):
+    try:
+        return service.import_jikan_characters(q, limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @router.get("/characters/{character_id}")
