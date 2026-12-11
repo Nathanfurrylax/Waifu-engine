@@ -42,10 +42,10 @@ const Auth = (() => {
     },
     async getUser() {
       const supabase = await ready;
-      const { data, error } = await supabase.auth.getUser();
-      if (error) throw error;
-      return data.user || null;
-    },
+      const { data, error } = await supabase.auth.getSession();
+      if (error) throw error; 
+      return data.session?.user || null;
+    }    
     onChange(callback) {
       ready.then(s => s.auth.onAuthStateChange((_event, session) => callback(session?.user || null)))
         .catch(error => callback(null, error || initError));
