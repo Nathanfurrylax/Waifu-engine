@@ -1,0 +1,1 @@
+"""Connecteurs des catalogues externes."""
