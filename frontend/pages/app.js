@@ -34,6 +34,85 @@ async function showCatalog() {
   view.replaceChildren(input, el("br"), grid); load();
 }
 
+async function showDiscover() {
+  const providers = [
+    { id: "jikan", label: "Jikan · MyAnimeList" },
+    { id: "anilist", label: "AniList" },
+    { id: "canelacho", label: "Canelacho · recherche par anime" }
+  ];
+  const provider = el("select", {}, ...providers.map(p => el("option", { value: p.id }, p.label)));
+  const query = el("input", { type: "search", placeholder: "Nom d'un personnage ou d'un anime…", autocomplete: "off" });
+  const searchButton = el("button", { onclick: runSearch }, "🔎 Rechercher");
+  const status = el("p", { class: "muted" }, "Recherche dans les catalogues externes, sans importer automatiquement.");
+  const results = el("div", { class: "grid" });
+  const form = el("form", { class: "discover-form", onsubmit: e => { e.preventDefault(); runSearch(); } },
+    el("label", {}, "Source"), provider, el("label", {}, "Recherche"), query, searchButton);
+  let lastQuery = "";
+
+  async function runSearch() {
+    const q = query.value.trim();
+    if (!q) { toast("Saisis un nom avant de rechercher."); query.focus(); return; }
+    lastQuery = q;
+    searchButton.disabled = true;
+    status.textContent = "Recherche en cours…";
+    results.replaceChildren();
+    try {
+      const data = await Api.searchExternal(provider.value, q, 20);
+      status.textContent = data.items.length
+        ? `${data.items.length} résultat(s) · ${data.source} · vérifie les informations avant import.`
+        : "Aucun résultat. Essaie une autre orthographe ou une autre source.";
+      results.replaceChildren(...data.items.map(item => {
+        const traits = item.traits?.length
+          ? el("div", { class: "trait-list" }, ...item.traits.slice(0, 8).map(t =>
+              el("span", { class: "trait-chip" }, `${t.category} · ${t.value.replace(/_/g, " ")}`)))
+          : el("p", { class: "muted" }, "Aucun trait automatique détecté dans la description.");
+        const importButton = el("button", { onclick: async () => {
+          importButton.disabled = true;
+          importButton.textContent = "Importation…";
+          try {
+            const saved = await Api.importExternal(item.source, item.external_id, lastQuery);
+            const check = await Api.verifyCatalogImport(saved.id);
+            const valid = check.traits_saved >= 0 && check.embedding_saved;
+            toast(valid ? `✓ ${check.name} enregistré · ${check.traits_saved} traits · embedding OK`
+                        : "Personnage enregistré, mais vérification de l'embedding incomplète.");
+            importButton.textContent = "✓ Importé";
+            importButton.disabled = true;
+            const note = el("p", { class: valid ? "success-text" : "muted" },
+              valid ? "Enregistré dans le catalogue et prêt pour les recommandations." :
+                "Enregistré, vérification à compléter.");
+            importButton.parentElement.append(note);
+          } catch (error) {
+            toast("Import impossible : " + error.message);
+            importButton.disabled = false;
+            importButton.textContent = "＋ Importer dans mon catalogue";
+          }
+        } }, "＋ Importer dans mon catalogue");
+        return el("article", { class: "card external-card" },
+          item.image_url && /^https?:\/\//.test(item.image_url)
+            ? el("img", { src: item.image_url, alt: "", loading: "lazy", referrerpolicy: "no-referrer" })
+            : el("div", { class: "noimg" }, "✦"),
+          el("div", { class: "body" },
+            el("div", { class: "meta" }, el("span", { class: "badge" }, item.source),
+              el("small", {}, `ID externe : ${item.external_id}`)),
+            el("h3", {}, item.name),
+            el("p", {}, (item.description || "Aucune description fournie.").slice(0, 320)),
+            el("strong", {}, `${item.trait_count} caractéristique(s) détectée(s)`),
+            traits,
+            el("div", { class: "actions" }, importButton)));
+      }));
+    } catch (error) {
+      status.textContent = "La recherche a échoué.";
+      toast("Recherche : " + error.message);
+    } finally {
+      searchButton.disabled = false;
+    }
+  }
+
+  view.replaceChildren(el("h2", {}, "Découvrir des personnages"),
+    el("p", {}, "Explore Jikan, AniList et Canelacho. Les résultats restent externes tant que tu ne les importes pas."),
+    form, status, results);
+}
+
 async function showFavorites() {
   const list = await guard(() => Api.favorites()); if (!list) return;
   view.replaceChildren(list.length ? el("div", { class: "grid" }, list.map(c => characterCard(c, el("div", { class: "actions" },
@@ -52,7 +131,7 @@ async function showProfile() {
     el("h3", {}, "Groupes de goûts"), el("ul", {}, p.taste_groups.map(g => el("li", {}, g.join(", ")))));
 }
 
-const pages = { reco: () => showReco(false), catalog: showCatalog, favorites: showFavorites, profile: showProfile };
+const pages = { reco: () => showReco(false), catalog: showCatalog, discover: showDiscover, favorites: showFavorites, profile: showProfile };
 function go(name) { current = name; tabs.forEach(b => b.classList.toggle("active", b.dataset.page === name)); pages[name](); }
 tabs.forEach(b => b.addEventListener("click", () => go(b.dataset.page)));
 
