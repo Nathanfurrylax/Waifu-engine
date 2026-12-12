@@ -18,6 +18,7 @@ class Settings:
     admin_user_ids: set = field(default_factory=set)
     cors_origins: list = field(default_factory=lambda: ["http://localhost:8080", "http://127.0.0.1:8080"])
     embedder: str = "hashing"
+    mywaifulist_api_key: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -34,6 +35,7 @@ class Settings:
             admin_user_ids={x.strip() for x in e("ADMIN_USER_IDS", "").split(",") if x.strip()},
             cors_origins=[x.strip() for x in e("CORS_ORIGINS", "http://localhost:8080,http://127.0.0.1:8080").split(",") if x.strip()],
             embedder=e("EMBEDDER", "hashing"),
+            mywaifulist_api_key=e("MYWAIFULIST_API_KEY", ""),
         )
 
     def validate(self) -> None:
