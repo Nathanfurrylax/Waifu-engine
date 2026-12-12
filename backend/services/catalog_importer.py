@@ -53,6 +53,49 @@ class CatalogImporter:
         image = row.get("image") or row.get("imageUrl") or row.get("image_url")
         return cls._character(name, description, image, "canelacho", row.get("id"))
 
+    def _search_rows(self, query: str, limit: int, provider: str) -> tuple[list[Character | None], dict]:
+        if provider == "jikan":
+            payload = self.jikan.search_characters(query, limit=limit)
+            return [self._normalize_jikan(x) for x in payload.get("data", [])], payload.get("pagination") or {}
+        if provider == "anilist":
+            payload = self.anilist.search_characters(query, per_page=limit)
+            return [self._normalize_anilist(x) for x in payload.get("characters", [])], payload.get("pageInfo") or {}
+        if provider == "canelacho":
+            payload = self.canelacho.search_characters(query, limit=limit)
+            return [self._normalize_canelacho(x) for x in payload.get("data", [])], payload.get("pagination") or {}
+        raise ValueError("Fournisseur catalogue non pris en charge.")
+
+    @staticmethod
+    def _preview(character: Character | None) -> dict | None:
+        if character is None:
+            return None
+        return {"name": character.name, "description": character.description, "image_url": character.image_url,
+                "source": character.source, "external_id": character.external_id,
+                "traits": [{"category": t.category, "value": t.value, "confidence": t.confidence}
+                           for t in character.traits], "trait_count": len(character.traits)}
+
+    def search(self, query: str, limit: int = 20, provider: str = "jikan") -> dict:
+        query = (query or "").strip()
+        if not query:
+            raise ValueError("Une recherche est obligatoire.")
+        limit = min(max(int(limit), 1), 25)
+        rows, pagination = self._search_rows(query, limit, provider)
+        return {"source": provider, "query": query, "items": [p for row in rows if (p := self._preview(row))],
+                "has_next_page": bool(pagination.get("has_next_page") or pagination.get("hasNextPage"))}
+
+    def import_one(self, query: str, provider: str, external_id: str) -> dict:
+        rows, _ = self._search_rows((query or "").strip(), 25, provider)
+        selected = next((row for row in rows if row and row.external_id == str(external_id)), None)
+        if selected is None:
+            raise ValueError("Ce personnage n'est plus présent dans les résultats du fournisseur. Relance la recherche.")
+        saved = self.repository.upsert_character(selected)
+        self.service._embed(saved)
+        return {"id": saved.id, "name": saved.name, "source": saved.source, "external_id": saved.external_id,
+                "image_url": saved.image_url, "traits": [{"category": t.category, "value": t.value,
+                "confidence": t.confidence, "provenance": t.provenance} for t in saved.traits],
+                "trait_count": len(saved.traits), "embedding_saved": saved.embedding is not None,
+                "embedding_dimensions": len(saved.embedding or [])}
+
     def _persist(self, rows: list[Character | None], source: str, query: str, pagination: dict | None = None) -> dict:
         imported, skipped = [], 0
         for character in rows:
@@ -71,16 +114,5 @@ class CatalogImporter:
         if not query:
             raise ValueError("Une recherche est obligatoire.")
         limit = min(max(int(limit), 1), 25)
-        if provider == "jikan":
-            payload = self.jikan.search_characters(query, limit=limit)
-            return self._persist([self._normalize_jikan(x) for x in payload.get("data", [])],
-                                 provider, query, payload.get("pagination"))
-        if provider == "anilist":
-            payload = self.anilist.search_characters(query, per_page=limit)
-            return self._persist([self._normalize_anilist(x) for x in payload.get("characters", [])],
-                                 provider, query, payload.get("pageInfo"))
-        if provider == "canelacho":
-            payload = self.canelacho.search_characters(query, limit=limit)
-            return self._persist([self._normalize_canelacho(x) for x in payload.get("data", [])],
-                                 provider, query, payload.get("pagination"))
-        raise ValueError("Fournisseur catalogue non pris en charge. Choisis jikan, anilist ou canelacho.")
+        rows, pagination = self._search_rows(query, limit, provider)
+        return self._persist(rows, provider, query, pagination)
