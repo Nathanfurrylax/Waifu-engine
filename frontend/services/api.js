@@ -24,6 +24,9 @@ const Api = (() => {
     recommendations: refresh => call(refresh ? "POST" : "GET", refresh ? "/recommendations/refresh" : "/recommendations"),
     profile: () => call("GET", "/preferences/profile"),
     catalogSources: () => call("GET", "/catalog/sources"),
+    searchExternal: (provider, q, limit = 20) => call("GET", `/catalog/search/${encodeURIComponent(provider)}?q=${encodeURIComponent(q)}&limit=${limit}`),
+    importExternal: (provider, externalId, q) => call("POST", `/catalog/import/${encodeURIComponent(provider)}/${encodeURIComponent(externalId)}?q=${encodeURIComponent(q)}`),
+    verifyCatalogImport: id => call("GET", `/catalog/verify/${encodeURIComponent(id)}`),
     importCatalog: (provider, q, limit = 20) => call("POST", `/catalog/import/${encodeURIComponent(provider)}?q=${encodeURIComponent(q)}&limit=${limit}`),
     catalogImages: (provider, tags = [], limit = 10) => call("GET", `/catalog/images/${encodeURIComponent(provider)}?tags=${encodeURIComponent(tags.join(","))}&limit=${limit}`),
   };

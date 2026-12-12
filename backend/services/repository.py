@@ -34,6 +34,8 @@ class Repository(ABC):
     def upsert_character(self, character: Character) -> Character: ...
     @abstractmethod
     def save_embedding(self, character_id: str, model_name: str, vector: list) -> None: ...
+    @abstractmethod
+    def has_embedding(self, character_id: str, model_name: str) -> bool: ...
 
     # --- interactions --------------------------------------------------
     @abstractmethod
@@ -103,6 +105,9 @@ class InMemoryRepository(Repository):
         self.embeddings[(character_id, model_name)] = vector
         if character_id in self.characters:
             self.characters[character_id].embedding = vector
+
+    def has_embedding(self, character_id, model_name):
+        return (character_id, model_name) in self.embeddings
 
     def record_event(self, user_id, character_id, event_type, payload):
         self._eid += 1

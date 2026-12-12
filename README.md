@@ -54,6 +54,17 @@ Endpoints ajoutés :
 
 Les APIs externes sont interrogées côté serveur. Les personnages importés sont normalisés puis enregistrés dans le catalogue local et reçoivent un embedding. Le moteur de recommandation continue de lire Supabase/le repository local ; il ne dépend pas directement de la disponibilité des APIs externes.
 
+
+### Découverte et import individuel du catalogue
+
+L'onglet **Découvrir** du frontend permet de rechercher un personnage sans l'ajouter automatiquement :
+- `GET /catalog/search/{provider}?q=...` renvoie un aperçu normalisé (description, image, identifiant externe et traits détectés).
+- `POST /catalog/import/{provider}/{external_id}?q=...` importe uniquement le résultat choisi. Cette opération reste réservée aux administrateurs (`ADMIN_USER_IDS`).
+- `GET /catalog/verify/{character_id}` confirme la présence du personnage, le nombre de traits et l'existence de l'embedding dans le stockage utilisé.
+- Après import, le cache des recommandations est invalidé si la taille du catalogue a changé : le nouveau personnage peut donc entrer dans la prochaine sélection.
+
+Pour autoriser ton compte Supabase à importer, ajoute son UUID utilisateur à la variable Vercel `ADMIN_USER_IDS` (sans clé secrète côté navigateur), puis redéploie. Ne partage jamais la clé `SUPABASE_SERVICE_KEY` dans le frontend.
+
 ## API
 `GET /characters`, `GET /characters/{id}`, `POST /characters` (admin), `GET|POST|DELETE /favorites[/{id}]`,
 `POST|PUT /ratings/{id}`, `POST /feedback/{id}`, `GET /recommendations`, `POST /recommendations/refresh`,

@@ -36,12 +36,27 @@ class RecommendationService:
         """Compatibilité : importe depuis Jikan."""
         return self.import_catalog_characters("jikan", query, limit)
 
-    def import_catalog_characters(self, provider: str, query: str, limit: int = 20) -> dict:
-        """Recherche puis importe un fournisseur de catalogue autorisé."""
+    def _catalog(self):
         if self._catalog_importer is None:
             from .catalog_importer import CatalogImporter
             self._catalog_importer = CatalogImporter(self.repo, self)
-        return self._catalog_importer.search_and_import(query, limit, provider)
+        return self._catalog_importer
+
+    def search_external_characters(self, provider: str, query: str, limit: int = 20) -> dict:
+        return self._catalog().search(query, limit, provider)
+
+    def import_external_character(self, provider: str, query: str, external_id: str) -> dict:
+        return self._catalog().import_one(query, provider, external_id)
+
+    def import_catalog_characters(self, provider: str, query: str, limit: int = 20) -> dict:
+        """Recherche puis importe un fournisseur de catalogue autorisé."""
+        return self._catalog().search_and_import(query, limit, provider)
+
+    def verify_catalog_character(self, character_id: str) -> dict:
+        character = self.get_character(character_id)
+        return {"id": character.id, "name": character.name, "source": character.source,
+                "traits_saved": len(character.traits), "embedding_saved": self.repo.has_embedding(character.id, self.embedder.name),
+                "embedding_dimensions": len(character.embedding or []) if character.embedding else None}
 
     def get_character(self, character_id: str) -> Character:
         c = self.repo.get_character(character_id)
@@ -128,7 +143,9 @@ class RecommendationService:
         limit = max(1, min(limit, 50))
         events = self.repo.list_events(user_id)
         session = self.repo.latest_session(user_id)
-        fresh = session is not None and session.meta.get("n_events") == len(events)
+        catalog_size = len(self.repo.all_characters())
+        fresh = (session is not None and session.meta.get("n_events") == len(events)
+                 and session.meta.get("n_catalog") == catalog_size)
         if session and fresh and not refresh:
             return {"items": session.items[:limit], "meta": {**session.meta, "cached": True}}
 
@@ -147,7 +164,7 @@ class RecommendationService:
         if exclude and len(result.items) < limit:        # catalogue épuisé : on repart sans exclusion
             result = self.engine.recommend(chars, states, limit, mix, manual, set(), ranker)
 
-        saved = self.repo.save_session(user_id, result.items, {**result.meta, "n_events": len(events)})
+        saved = self.repo.save_session(user_id, result.items, {**result.meta, "n_events": len(events), "n_catalog": len(chars)})
         for r in saved.items:
             self.repo.record_rec_event(user_id, r.id, "shown")
         self.repo.save_trait_weights(user_id, result.weights)

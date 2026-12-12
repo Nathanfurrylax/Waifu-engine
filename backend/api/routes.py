@@ -8,7 +8,7 @@ from recommendation_engine.models import Trait
 from ..schemas.schemas import CharacterCreate, FeedbackIn, RatingIn, WeightsIn
 from ..integrations.waifu_best import WaifuBestClient
 from ..integrations.nekosapi import NekosAPIClient
-from .deps import get_service, get_user_id, require_admin
+from .deps import get_service, get_user_id, get_settings, require_admin
 from .serializers import char_out, rec_out
 
 router = APIRouter()
@@ -27,8 +27,8 @@ def list_characters(q: str | None = Query(None, max_length=100), limit: int = Qu
 
 
 @router.get("/catalog/sources")
-def catalog_sources(_: str = Depends(get_user_id)):
-    return {"sources": [
+def catalog_sources(user: str = Depends(get_user_id), settings=Depends(get_settings)):
+    return {"can_import": settings.auth_mode == "dev" or user in settings.admin_user_ids, "sources": [
         {"id": "jikan", "name": "Jikan", "type": "character_catalog", "status": "enabled"},
         {"id": "anilist", "name": "AniList", "type": "character_catalog", "status": "enabled"},
         {"id": "canelacho", "name": "Canelacho", "type": "character_catalog", "status": "enabled"},
@@ -37,6 +37,40 @@ def catalog_sources(_: str = Depends(get_user_id)):
         {"id": "mywaifulist", "name": "MyWaifuList", "type": "character_catalog",
          "status": "requires_developer_api_key_and_safe_endpoint_review"}
     ]}
+
+
+@router.get("/catalog/search/{provider}")
+def search_external_catalog(provider: str, q: str = Query(..., min_length=1, max_length=100),
+                            limit: int = Query(20, ge=1, le=25), service=Depends(get_service),
+                            _: str = Depends(get_user_id)):
+    try:
+        return service.search_external_characters(provider, q, limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.post("/catalog/import/{provider}/{external_id}")
+def import_selected_character(provider: str, external_id: str, q: str = Query(..., min_length=1, max_length=100),
+                              service=Depends(get_service), _: str = Depends(require_admin)):
+    try:
+        return service.import_external_character(provider, q, external_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.get("/catalog/verify/{character_id}")
+def verify_catalog_import(character_id: str, service=Depends(get_service), _: str = Depends(get_user_id)):
+    try:
+        return service.verify_catalog_character(character_id)
+    except Exception as exc:
+        from backend.services.errors import NotFoundError
+        if isinstance(exc, NotFoundError):
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        raise
 
 
 @router.post("/catalog/import/{provider}")

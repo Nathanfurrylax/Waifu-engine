@@ -21,10 +21,25 @@ function characterCard(c, actions) {
 }
 
 function recommendationCard(item, onAction) {
-  const btn = (label, fn, cls = "") => el("button", { class: cls, onclick: fn }, label);
-  const actions = el("div", { class: "actions" },
-    btn("❤️ Favori", () => onAction("fav", item)), btn("👍", () => onAction("like", item)),
-    btn("🚫 Pas intéressé", () => onAction("skip", item), "ghost"));
+  const btn = (label, action, cls = "") => el("button", {
+    class: cls, type: "button", onclick: () => onAction(action, item)
+  }, label);
+  const rating = el("select", {
+    class: "rating-select", "aria-label": "Noter ce personnage sur 10",
+    onchange: event => {
+      const score = Number(event.target.value);
+      if (score) onAction("rate", item, score);
+      event.target.value = "";
+    }
+  }, el("option", { value: "" }, "Note /10…"),
+     ...Array.from({ length: 10 }, (_, i) => el("option", { value: i + 1 }, `${i + 1}/10`)));
+  const actions = el("div", { class: "actions feedback-actions" },
+    btn("❤️ Favori", "fav", "favorite-action"),
+    btn("👍 J'aime", "like", "positive-action"),
+    btn("😐 Neutre", "neutral", "ghost"),
+    btn("👎 Je n'aime pas", "dislike", "negative-action"),
+    btn("🚫 Pas intéressé", "not_interested", "ghost"),
+    rating);
   const card = characterCard(item.character, actions);
   const body = card.querySelector(".body");
   body.insertBefore(el("div", { class: "meta" },
