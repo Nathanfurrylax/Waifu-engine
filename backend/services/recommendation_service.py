@@ -52,6 +52,12 @@ class RecommendationService:
         """Recherche puis importe un fournisseur de catalogue autorisé."""
         return self._catalog().search_and_import(query, limit, provider)
 
+    def verify_catalog_character(self, character_id: str) -> dict:
+        character = self.get_character(character_id)
+        return {"id": character.id, "name": character.name, "source": character.source,
+                "traits_saved": len(character.traits), "embedding_saved": self.repo.has_embedding(character.id, self.embedder.name),
+                "embedding_dimensions": len(character.embedding or []) if character.embedding else None}
+
     def get_character(self, character_id: str) -> Character:
         c = self.repo.get_character(character_id)
         if c is None:
