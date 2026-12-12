@@ -8,7 +8,7 @@ from recommendation_engine.models import Trait
 from ..schemas.schemas import CharacterCreate, FeedbackIn, RatingIn, WeightsIn
 from ..integrations.waifu_best import WaifuBestClient
 from ..integrations.nekosapi import NekosAPIClient
-from .deps import get_service, get_user_id, require_admin
+from .deps import get_service, get_user_id, get_settings, require_admin
 from .serializers import char_out, rec_out
 
 router = APIRouter()
@@ -27,8 +27,8 @@ def list_characters(q: str | None = Query(None, max_length=100), limit: int = Qu
 
 
 @router.get("/catalog/sources")
-def catalog_sources(_: str = Depends(get_user_id)):
-    return {"sources": [
+def catalog_sources(user: str = Depends(get_user_id), settings=Depends(get_settings)):
+    return {"can_import": settings.auth_mode == "dev" or user in settings.admin_user_ids, "sources": [
         {"id": "jikan", "name": "Jikan", "type": "character_catalog", "status": "enabled"},
         {"id": "anilist", "name": "AniList", "type": "character_catalog", "status": "enabled"},
         {"id": "canelacho", "name": "Canelacho", "type": "character_catalog", "status": "enabled"},
