@@ -7,9 +7,22 @@ async function guard(fn) { try { return await fn(); } catch (e) { toast("Erreur 
 async function showReco(refresh = false) {
   view.replaceChildren(el("p", {}, "Calcul des recommandations…"));
   const data = await guard(() => Api.recommendations(refresh)); if (!data) return;
-  const onAction = async (kind, item) => {
+  const onAction = async (kind, item, score) => {
     const id = item.character_id;
-    await guard(() => kind === "fav" ? Api.addFavorite(id) : Api.feedback(id, kind === "like" ? "like" : "not_interested"));
+    const action = kind === "fav" ? () => Api.addFavorite(id)
+      : kind === "rate" ? () => Api.rate(id, score)
+      : () => Api.feedback(id, kind);
+    const saved = await guard(action);
+    if (!saved) return;
+    const messages = {
+      fav: "❤️ Ajouté aux favoris",
+      like: "👍 J'aime enregistré",
+      neutral: "😐 Avis neutre enregistré",
+      dislike: "👎 Je n'aime pas enregistré",
+      not_interested: "🚫 Pris en compte : pas intéressé",
+      rate: `⭐ Note de ${score}/10 enregistrée`
+    };
+    toast(messages[kind] || "Avis enregistré");
     showReco(false);
   };
   view.replaceChildren(
@@ -24,11 +37,33 @@ async function showCatalog() {
   const grid = el("div", { class: "grid" });
   const load = async () => {
     const list = await guard(() => Api.characters(input.value.trim())); if (!list) return;
-    grid.replaceChildren(...list.map(c => characterCard(c, el("div", { class: "actions" },
-      el("button", { onclick: () => guard(() => Api.addFavorite(c.id).then(() => toast("Ajouté aux favoris"))) }, "❤️ Favori"),
-      el("select", { onchange: e => e.target.value && guard(() => Api.rate(c.id, +e.target.value).then(() => toast("Noté"))) },
-        el("option", { value: "" }, "Note…"), ...Array.from({ length: 10 }, (_, i) => el("option", { value: i + 1 }, `${i + 1}/10`))),
-      el("button", { class: "ghost", onclick: () => guard(() => Api.feedback(c.id, "dislike").then(() => toast("Noté : je n'aime pas"))) }, "👎")))));
+    grid.replaceChildren(...list.map(c => {
+      const feedbackButton = (label, value, cls = "") => el("button", {
+        type: "button", class: cls,
+        onclick: async () => {
+          const saved = await guard(() => value === "favorite" ? Api.addFavorite(c.id) : Api.feedback(c.id, value));
+          if (saved) toast(value === "favorite" ? "❤️ Ajouté aux favoris" : "Avis enregistré");
+        }
+      }, label);
+      const rating = el("select", {
+        class: "rating-select", "aria-label": `Noter ${c.name} sur 10`,
+        onchange: async e => {
+          const score = Number(e.target.value);
+          if (!score) return;
+          const saved = await guard(() => Api.rate(c.id, score));
+          if (saved) toast(`⭐ Note de ${score}/10 enregistrée`);
+          e.target.value = "";
+        }
+      }, el("option", { value: "" }, "Note /10…"),
+         ...Array.from({ length: 10 }, (_, i) => el("option", { value: i + 1 }, `${i + 1}/10`)));
+      return characterCard(c, el("div", { class: "actions feedback-actions" },
+        feedbackButton("❤️ Favori", "favorite", "favorite-action"),
+        feedbackButton("👍 J'aime", "like", "positive-action"),
+        feedbackButton("😐 Neutre", "neutral", "ghost"),
+        feedbackButton("👎 Je n'aime pas", "dislike", "negative-action"),
+        feedbackButton("🚫 Pas intéressé", "not_interested", "ghost"),
+        rating));
+    }));
   };
   input.addEventListener("input", () => { clearTimeout(input._t); input._t = setTimeout(load, 250); });
   view.replaceChildren(input, el("br"), grid); load();
