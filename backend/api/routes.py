@@ -39,6 +39,40 @@ def catalog_sources(_: str = Depends(get_user_id)):
     ]}
 
 
+@router.get("/catalog/search/{provider}")
+def search_external_catalog(provider: str, q: str = Query(..., min_length=1, max_length=100),
+                            limit: int = Query(20, ge=1, le=25), service=Depends(get_service),
+                            _: str = Depends(get_user_id)):
+    try:
+        return service.search_external_characters(provider, q, limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.post("/catalog/import/{provider}/{external_id}")
+def import_selected_character(provider: str, external_id: str, q: str = Query(..., min_length=1, max_length=100),
+                              service=Depends(get_service), _: str = Depends(require_admin)):
+    try:
+        return service.import_external_character(provider, q, external_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.get("/catalog/verify/{character_id}")
+def verify_catalog_import(character_id: str, service=Depends(get_service), _: str = Depends(get_user_id)):
+    try:
+        return service.verify_catalog_character(character_id)
+    except Exception as exc:
+        from backend.services.errors import NotFoundError
+        if isinstance(exc, NotFoundError):
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        raise
+
+
 @router.post("/catalog/import/{provider}")
 def import_catalog(provider: str, q: str = Query(..., min_length=1, max_length=100),
                    limit: int = Query(20, ge=1, le=25), service=Depends(get_service),
