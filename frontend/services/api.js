@@ -23,5 +23,8 @@ const Api = (() => {
     feedback: (id, value) => call("POST", `/feedback/${id}`, { value }),
     recommendations: refresh => call(refresh ? "POST" : "GET", refresh ? "/recommendations/refresh" : "/recommendations"),
     profile: () => call("GET", "/preferences/profile"),
+    catalogSources: () => call("GET", "/catalog/sources"),
+    importCatalog: (provider, q, limit = 20) => call("POST", `/catalog/import/${encodeURIComponent(provider)}?q=${encodeURIComponent(q)}&limit=${limit}`),
+    catalogImages: (provider, tags = [], limit = 10) => call("GET", `/catalog/images/${encodeURIComponent(provider)}?tags=${encodeURIComponent(tags.join(","))}&limit=${limit}`),
   };
 })();
