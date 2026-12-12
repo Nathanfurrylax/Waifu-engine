@@ -26,10 +26,22 @@ class RecommendationService:
         self.embedder = embedder or get_embedder("hashing")
         self.repo.use_embedding_model(self.embedder.name)
         self._rankers: dict = {}
+        self._catalog_importer = None
 
     # ------------------------------------------------------------ catalogue
     def search_characters(self, q: Optional[str] = None, limit: int = 50, offset: int = 0) -> list:
         return self.repo.list_characters(q, max(1, min(limit, 200)), max(0, offset))
+
+    def import_jikan_characters(self, query: str, limit: int = 20) -> dict:
+        """Compatibilité : importe depuis Jikan."""
+        return self.import_catalog_characters("jikan", query, limit)
+
+    def import_catalog_characters(self, provider: str, query: str, limit: int = 20) -> dict:
+        """Recherche puis importe un fournisseur de catalogue autorisé."""
+        if self._catalog_importer is None:
+            from .catalog_importer import CatalogImporter
+            self._catalog_importer = CatalogImporter(self.repo, self)
+        return self._catalog_importer.search_and_import(query, limit, provider)
 
     def get_character(self, character_id: str) -> Character:
         c = self.repo.get_character(character_id)

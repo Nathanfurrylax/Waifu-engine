@@ -92,4 +92,3 @@ authButton.addEventListener("click", async () => {
   }
 });
 Auth.onChange((user, error) => refreshAuth(user, error));
-Auth.ready.then(async () => refreshAuth(await Auth.getUser())).catch(error => refreshAuth(null, error));
