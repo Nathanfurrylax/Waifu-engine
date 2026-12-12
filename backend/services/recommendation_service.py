@@ -36,12 +36,21 @@ class RecommendationService:
         """Compatibilité : importe depuis Jikan."""
         return self.import_catalog_characters("jikan", query, limit)
 
-    def import_catalog_characters(self, provider: str, query: str, limit: int = 20) -> dict:
-        """Recherche puis importe un fournisseur de catalogue autorisé."""
+    def _catalog(self):
         if self._catalog_importer is None:
             from .catalog_importer import CatalogImporter
             self._catalog_importer = CatalogImporter(self.repo, self)
-        return self._catalog_importer.search_and_import(query, limit, provider)
+        return self._catalog_importer
+
+    def search_external_characters(self, provider: str, query: str, limit: int = 20) -> dict:
+        return self._catalog().search(query, limit, provider)
+
+    def import_external_character(self, provider: str, query: str, external_id: str) -> dict:
+        return self._catalog().import_one(query, provider, external_id)
+
+    def import_catalog_characters(self, provider: str, query: str, limit: int = 20) -> dict:
+        """Recherche puis importe un fournisseur de catalogue autorisé."""
+        return self._catalog().search_and_import(query, limit, provider)
 
     def get_character(self, character_id: str) -> Character:
         c = self.repo.get_character(character_id)
