@@ -45,7 +45,7 @@ async function showDiscover() {
   ];
   const provider = el("select", {}, ...providers.map(p => el("option", { value: p.id }, p.label)));
   const query = el("input", { type: "search", placeholder: "Nom d'un personnage ou d'un anime…", autocomplete: "off" });
-  const searchButton = el("button", { onclick: runSearch }, "🔎 Rechercher");
+  const searchButton = el("button", { type: "button", onclick: runSearch }, "🔎 Rechercher");
   const status = el("p", { class: "muted" }, "Recherche dans les catalogues externes, sans importer automatiquement.");
   const results = el("div", { class: "grid" });
   const form = el("form", { class: "discover-form", onsubmit: e => { e.preventDefault(); runSearch(); } },
