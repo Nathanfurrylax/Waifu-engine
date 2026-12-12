@@ -35,6 +35,9 @@ async function showCatalog() {
 }
 
 async function showDiscover() {
+  const access = await guard(() => Api.catalogSources());
+  if (!access) return;
+  const canImport = !!access.can_import;
   const providers = [
     { id: "jikan", label: "Jikan · MyAnimeList" },
     { id: "anilist", label: "AniList" },
@@ -66,7 +69,7 @@ async function showDiscover() {
           ? el("div", { class: "trait-list" }, ...item.traits.slice(0, 8).map(t =>
               el("span", { class: "trait-chip" }, `${t.category} · ${t.value.replace(/_/g, " ")}`)))
           : el("p", { class: "muted" }, "Aucun trait automatique détecté dans la description.");
-        const importButton = el("button", { onclick: async () => {
+        const importButton = el("button", { disabled: !canImport, title: canImport ? "Importer ce personnage" : "Import réservé à l'administrateur du catalogue", onclick: async () => {
           importButton.disabled = true;
           importButton.textContent = "Importation…";
           try {
@@ -86,7 +89,7 @@ async function showDiscover() {
             importButton.disabled = false;
             importButton.textContent = "＋ Importer dans mon catalogue";
           }
-        } }, "＋ Importer dans mon catalogue");
+        } }, canImport ? "＋ Importer dans mon catalogue" : "Import administrateur");
         return el("article", { class: "card external-card" },
           item.image_url && /^https?:\/\//.test(item.image_url)
             ? el("img", { src: item.image_url, alt: "", loading: "lazy", referrerpolicy: "no-referrer" })
@@ -110,7 +113,9 @@ async function showDiscover() {
 
   view.replaceChildren(el("h2", {}, "Découvrir des personnages"),
     el("p", {}, "Explore Jikan, AniList et Canelacho. Les résultats restent externes tant que tu ne les importes pas."),
-    form, status, results);
+    form, status,
+    !canImport ? el("p", { class: "muted" }, "La recherche est disponible. Pour importer, ton UUID Supabase doit être ajouté à ADMIN_USER_IDS dans les variables Vercel.") : null,
+    results);
 }
 
 async function showFavorites() {
