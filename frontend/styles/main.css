@@ -33,3 +33,19 @@ button.ghost { color:var(--muted); } input { padding:.4rem .6rem; border:1px sol
 @media (max-width:620px) { .discover-form { grid-template-columns:1fr; } .discover-form label { margin-top:.3rem; } }
 
 button:disabled { opacity:.55; cursor:not-allowed; }
+
+/* Feedback utilisateur : actions compactes et lisibles, y compris sur mobile. */
+.feedback-actions { align-items:center; gap:.45rem; }
+.feedback-actions button { min-height:38px; }
+.feedback-actions .favorite-action { border-color:#ec489966; }
+.feedback-actions .positive-action { border-color:#22c55e66; }
+.feedback-actions .negative-action { border-color:#ef444466; }
+.rating-select {
+  min-height:38px; max-width:130px; padding:.35rem .55rem;
+  border:1px solid var(--line); border-radius:8px;
+  background:var(--bg); color:var(--fg);
+}
+@media (max-width:620px) {
+  .feedback-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .feedback-actions button,.feedback-actions .rating-select { width:100%; max-width:none; }
+}
