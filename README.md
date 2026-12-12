@@ -38,6 +38,22 @@ Commandes : `/reco`, `/favori`, `/note`, `/profil`. Chaque compte Discord est re
 - **Exploration** : sélection de 20 = 8 directes / 7 découvertes voisines / 5 exploration libre, ajustée selon tes réactions, avec diversification **MMR** et anti-doublons.
 - **Ranking supervisé** (LightGBM ou scikit-learn) : entraîné seulement avec ≥ 50 retours, adopté seulement s'il bat le score pondéré sur une validation chronologique.
 
+## APIs externes
+- **Jikan** : recherche et import de personnages MyAnimeList (lecture seule, 3 req/s et 60 req/min ; le client applique une temporisation).
+- **AniList** : recherche GraphQL et import de personnages, sans clé pour les requêtes publiques.
+- **Canelacho** : recherche et import par anime via son API REST publique (GET uniquement).
+- **Waifu.best** : récupération d'images depuis l'endpoint public documenté ; aucun filtre de contenu adulte n'est envoyé.
+- **NekosAPI** : recherche d'images avec le paramètre `rating=safe` imposé par le backend.
+- **MyWaifuList** : client préparé, mais activation reportée : la documentation exige une clé développeur payante et les endpoints de catalogue sûrs doivent être validés avant exposition.
+
+Endpoints ajoutés :
+- `GET /catalog/sources` : état des fournisseurs.
+- `POST /catalog/import/{provider}?q=...` : import administrateur depuis `jikan`, `anilist` ou `canelacho`.
+- `GET /catalog/images/nekosapi?tags=...&limit=...` : images SFW uniquement.
+- `GET /catalog/images/waifu_best?tags=...` : images depuis l'endpoint public documenté.
+
+Les APIs externes sont interrogées côté serveur. Les personnages importés sont normalisés puis enregistrés dans le catalogue local et reçoivent un embedding. Le moteur de recommandation continue de lire Supabase/le repository local ; il ne dépend pas directement de la disponibilité des APIs externes.
+
 ## API
 `GET /characters`, `GET /characters/{id}`, `POST /characters` (admin), `GET|POST|DELETE /favorites[/{id}]`,
 `POST|PUT /ratings/{id}`, `POST /feedback/{id}`, `GET /recommendations`, `POST /recommendations/refresh`,
@@ -49,7 +65,7 @@ entrées validées (Pydantic), clé bot comparée à temps constant, démarrage 
 Il n'y a pas encore de limitation de débit : à ajouter (reverse proxy ou middleware) avant une mise en ligne publique.
 
 ## Limites connues
-- `backend/services/supabase_repository.py`, l'API FastAPI, le bot Discord et le frontend n'ont pas été exécutés de bout en bout (pas de réseau ni de Supabase dans l'environnement de développement) : teste-les sur un projet de test. Le moteur et le service métier sont couverts par les tests.
+- Les connecteurs externes nécessitent des tests d'intégration réseau réels ; les imports Supabase, l'API FastAPI, le bot Discord et le frontend n'ont pas été exécutés de bout en bout (pas de réseau ni de Supabase dans l'environnement de développement) : teste-les sur un projet de test. Le moteur et le service métier sont couverts par les tests.
 - L'embedding par défaut (`hashing`) est lexical ; pour de vrais embeddings sémantiques : `EMBEDDER=paraphrase-multilingual-MiniLM-L12-v2`.
 - Avec un petit catalogue, le seuil descend à son plancher et la sélection peut être inférieure à la limite demandée.
 - La qualité dépend de celle des traits : les traits extraits automatiquement (AniList) sont approximatifs.
