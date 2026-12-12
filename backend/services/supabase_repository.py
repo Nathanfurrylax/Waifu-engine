@@ -117,6 +117,11 @@ class SupabaseRepository(Repository):
             {"character_id": character_id, "model_name": model_name, "embedding": vector},
             on_conflict="character_id,model_name").execute()
 
+    def has_embedding(self, character_id, model_name):
+        rows = (self._t("character_embeddings").select("character_id").eq("character_id", character_id)
+                .eq("model_name", model_name).limit(1).execute().data)
+        return bool(rows)
+
     # ------------------------------------------------------- interactions
     def record_event(self, user_id, character_id, event_type, payload):
         row = self._t("interaction_events").insert(
